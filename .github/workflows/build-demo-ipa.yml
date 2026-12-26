@@ -1,0 +1,29 @@
+name: Build Demo IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          xcodebuild -project demo/Demo.xcodeproj -scheme Demo -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SYMROOT=$PWD/build/Products build
+          APP=$(find build -name "Demo.app" -type d | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr Terminus-Demo-unsigned.ipa Payload
+          ls -l Terminus-Demo-unsigned.ipa
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terminus-Demo-unsigned
+          path: Terminus-Demo-unsigned.ipa
